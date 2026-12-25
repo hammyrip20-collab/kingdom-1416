@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kingdom 1416 KVK</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--card:#140a0c;--red:#a3122f;--gold:#d9b25f;--text:#f3eadb;--field:#261418}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Vazirmatn,system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+h1{font:700 2.2rem Cinzel,serif;color:var(--gold);text-align:center;margin:18px 0 0}
+h2{color:var(--gold);margin:0 0 8px;font-size:1.25rem}
+.sub{text-align:center;margin:0 0 16px}
+section{background:var(--card);border:1px solid var(--red);border-radius:12px;padding:16px;margin:16px 0}
+label{display:block;margin:10px 0 4px}
+input,select,button{font:inherit;color:var(--text);background:var(--field);border:1px solid #5a2a33;border-radius:8px;padding:10px;width:100%}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold)}
+.row{display:flex;gap:8px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;margin-top:12px;direction:ltr}
+.slots button{padding:6px 2px;font-size:.8rem;line-height:1.3}
+.on,.slots .on{background:var(--red);border-color:var(--gold)}
+#send{background:var(--gold);color:#000;font-weight:700;padding:14px}
+#msg{text-align:center}
+.badge{border:1px solid var(--gold);color:var(--gold);border-radius:99px;padding:2px 10px;white-space:nowrap}
+.info{border-color:var(--gold)}#it{white-space:pre-line;margin:0}
+</style>
+</head>
+<body>
+<main>
+<select id="lang" aria-label="Language"></select>
+<h1 id="title">Submission Form</h1>
+<p class="sub"><span id="sub"></span> <span class="badge">Kingdom #1416</span><br>United We Stand</p>
+<section class="info"><h2 id="ih"></h2><p id="it"></p></section>
+<section>
+<h2 data-t="0"></h2>
+<label for="pid" data-t="1"></label><input id="pid" inputmode="numeric">
+<label for="pname" data-t="2"></label><input id="pname">
+<label for="ally" data-t="3"></label>
+<select id="ally"><option>404 – Not Found</option><option>PHX – Phoenix</option><option>TBL – The Blood Line</option><option>GOR – Glory of Raven</option></select>
+<label data-t="4"></label>
+<div class="row"><button type="button" id="utc" class="on">UTC</button><button type="button" id="loc" data-t="5"></button></div>
+</section>
+<div id="days"></div>
+<button id="send" data-t="11"></button>
+<p id="msg" role="status"></p>
+</main>
+<script>
+// ۱) کلید Supabase را بین دو علامت " " بگذار
+const SUPABASE_URL="https://jkuktdgynbiimepnuwkc.supabase.co";
+const SUPABASE_KEY="sb_publishable_YAJ0k7q_fSdzAu1YJQWF0Q_kYhif_4i";
+const EVENT="KVK: 28.12 – 02.01";
+
+// 0 info,1 id,2 name,3 alliance,4 timezone,5 local,6 research,7 training,8 construction,9 speedups,10 d/h/m,11 send,12 ok,13 missing,14 error,15 test
+const L={
+en:["English","Your information","Player ID","Player name","Alliance","Time zone","Local time","Research","Troop training","Construction","Speedups","Days,Hours,Minutes","Send registration","Registration sent.","Enter your ID, name and at least one time slot.","Not sent. Try again.","Test mode: nothing is saved yet."],
+prs:["دری","معلومات شما","شماره بازیکن (ID)","نام بازیکن","اتحاد","منطقه زمانی","وقت محلی","تحقیقات","آموزش عساکر","ساختمان‌سازی","سرعت‌دهنده‌ها","روز,ساعت,دقیقه","ارسال ثبت‌نام","ثبت‌نام ارسال شد.","ID، نام و حداقل یک وقت را وارد کنید.","ارسال نشد. دوباره کوشش کنید.","حالت آزمایشی: هنوز چیزی ذخیره نمی‌شود."],
+ps:["پښتو","ستاسو معلومات","د لوبغاړي ID","د لوبغاړي نوم","اتحاد","د وخت سیمه","ځایي وخت","څېړنه","د عسکرو روزنه","ودانول","ګړندي کوونکي","ورځې,ساعتونه,دقیقې","ثبت‌نام ولېږئ","ثبت‌نام ولېږل شو.","ID، نوم او لږ تر لږه یو وخت ولیکئ.","و نه لېږل شو. بیا هڅه وکړئ.","ازمایښتي حالت: لا هیڅ نه خوندي کېږي."],
+ar:["العربية","معلوماتك","رقم اللاعب","اسم اللاعب","التحالف","المنطقة الزمنية","التوقيت المحلي","الأبحاث","تدريب القوات","البناء","التسريعات","أيام,ساعات,دقائق","إرسال التسجيل","تم الإرسال.","أدخل الرقم والاسم ووقتًا واحدًا على الأقل.","لم يتم الإرسال. حاول مجددًا.","وضع تجريبي: لا يتم الحفظ بعد."],
+es:["Español","Tus datos","ID de jugador","Nombre","Alianza","Zona horaria","Hora local","Investigación","Entrenamiento","Construcción","Aceleradores","Días,Horas,Minutos","Enviar registro","Registro enviado.","Escribe ID, nombre y al menos una franja.","No se envió. Inténtalo otra vez.","Modo de prueba: aún no se guarda nada."],
+zh:["简体中文","你的信息","玩家ID","玩家名称","联盟","时区","本地时间","研究","训练部队","建造","加速道具","天,小时,分钟","提交报名","报名已提交。","请填写ID、名称并至少选择一个时段。","提交失败，请重试。","测试模式：暂不保存。"],
+ko:["한국어","내 정보","플레이어 ID","플레이어 이름","연맹","시간대","현지 시간","연구","병사 훈련","건설","가속","일,시간,분","신청하기","신청되었습니다.","ID, 이름, 시간대를 입력하세요.","전송 실패. 다시 시도하세요.","테스트 모드: 아직 저장되지 않습니다."],
+pt:["Português","Seus dados","ID do jogador","Nome","Aliança","Fuso horário","Hora local","Pesquisa","Treino de tropas","Construção","Aceleradores","Dias,Horas,Minutos","Enviar inscrição","Inscrição enviada.","Informe ID, nome e ao menos um horário.","Não enviado. Tente de novo.","Modo de teste: nada é salvo ainda."],
+tr:["Türkçe","Bilgilerin","Oyuncu ID","Oyuncu adı","İttifak","Saat dilimi","Yerel saat","Araştırma","Asker eğitimi","İnşaat","Hızlandırıcılar","Gün,Saat,Dakika","Kaydı gönder","Kayıt gönderildi.","ID, ad ve en az bir saat gir.","Gönderilemedi. Tekrar dene.","Test modu: henüz kaydedilmiyor."]
+};
+const DAYS=[["research",7,["TrueGold Dust"]],["training",8,[]],["construction",9,["TrueGold","Tempered TrueGold"]]];
+// متن دستور رهبران: اینجا تغییر بده
+const INFO={
+en:["Submission Form","Instructions from leadership","🔬 Tuesday 29 December – Research\n⚔️ Thursday 31 December – Troop training\n🏗️ Friday 1 January – Construction\n\n🚨 Send everything by Monday 28 December, 16:00 UTC.\nSave enough speedups for construction day."],
+prs:["فورم ثبت‌نام","هدایات رهبری","🔬 سه‌شنبه ۲۹ دسمبر – تحقیقات\n⚔️ پنجشنبه ۳۱ دسمبر – آموزش عساکر\n🏗️ جمعه ۱ جنوری – ساختمان‌سازی\n\n🚨 تا دوشنبه ۲۸ دسمبر، ساعت ۱۶:۰۰ UTC ثبت‌نام کنید.\nبرای روز ساختمان‌سازی سرعت‌دهنده کافی نگه دارید."],
+ps:["د ثبت‌نام فورمه","د مشرتابه لارښوونې","🔬 سه‌شنبه ۲۹ دسمبر – څېړنه\n⚔️ پنجشنبه ۳۱ دسمبر – د عسکرو روزنه\n🏗️ جمعه ۱ جنوري – ودانول\n\n🚨 تر دوشنبې ۲۸ دسمبر ۱۶:۰۰ UTC پورې ثبت‌نام وکړئ.\nد ودانولو ورځې ته کافي ګړندي کوونکي وساتئ."]
+};
+const $=s=>document.querySelector(s);
+let cur="en",local=false;
+const picked={research:new Set,training:new Set,construction:new Set};
+const t=i=>L[cur][i];
+const clock=m=>{m=((m%1440)+1440)%1440;return String(m/60|0).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
+const label=i=>{const off=local?-new Date("2026-12-29T12:00Z").getTimezoneOffset():0;return clock(i*30+off)+"<br>"+clock(i*30+30+off)};
+
+for(const [key,n,extra] of DAYS){
+ const s=document.createElement("section");
+ s.innerHTML=`<h2 style="color:${{research:"#d9b25f",training:"#ff5a70",construction:"#f3d58a"}[key]}">Day ${{research:2,training:4,construction:5}[key]}: <span data-t="${n}"></span></h2><label data-t="10"></label><div class="row">${[0,1,2].map(i=>`<input type="number" min="0" id="${key}${i}" data-p="${i}">`).join("")}</div>${extra.map((x,i)=>`<label>${x}</label><input type="number" min="0" id="${key}x${i}">`).join("")}<div class="slots">${Array.from({length:48},(_,i)=>`<button type="button" data-k="${key}" data-i="${i}" aria-pressed="false"></button>`).join("")}</div>`;
+ $("#days").append(s);
+}
+function draw(){
+ document.documentElement.lang=cur;
+ document.documentElement.dir=["prs","ps","ar"].includes(cur)?"rtl":"ltr";
+ document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(+e.dataset.t));
+ document.querySelectorAll("[data-p]").forEach(e=>e.placeholder=e.ariaLabel=t(11).split(",")[e.dataset.p]);
+ document.querySelectorAll("[data-i]").forEach(b=>b.innerHTML=label(+b.dataset.i));
+ $("#sub").textContent=EVENT;
+ [$("#title").textContent,$("#ih").textContent,$("#it").textContent]=INFO[cur]||INFO.en;
+ $("#msg").textContent=SUPABASE_KEY?"":t(16);
+}
+for(const k in L)$("#lang").add(new Option(L[k][0],k));
+$("#lang").onchange=e=>{cur=e.target.value;draw()};
+for(const [id,v] of [["#utc",false],["#loc",true]])$(id).onclick=()=>{local=v;$("#utc").classList.toggle("on",!v);$("#loc").classList.toggle("on",v);draw()};
+$("#days").onclick=e=>{const b=e.target.closest("[data-i]");if(!b)return;const s=picked[b.dataset.k],i=+b.dataset.i;s.has(i)?s.delete(i):s.add(i);b.setAttribute("aria-pressed",s.has(i));b.classList.toggle("on",s.has(i))};
+$("#send").onclick=async()=>{
+ const id=$("#pid").value.trim(),name=$("#pname").value.trim();
+ if(!/^\d+$/.test(id)||!name||!Object.values(picked).some(s=>s.size))return $("#msg").textContent=t(14);
+ if(!SUPABASE_KEY)return $("#msg").textContent=t(16);
+ const val=x=>+$("#"+x).value||0,data={};
+ for(const [k,,extra] of DAYS)data[k]={minutes:val(k+0)*1440+val(k+1)*60+val(k+2),extra:extra.map((_,i)=>val(k+"x"+i)),slots_utc:[...picked[k]].sort((a,b)=>a-b).map(i=>clock(i*30))};
+ $("#send").disabled=true;
+ try{
+  const r=await fetch(SUPABASE_URL+"/rest/v1/submissions",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({player_id:id,name,alliance:$("#ally").value,data})});
+  $("#msg").textContent=t(r.ok?13:15);
+ }catch{$("#msg").textContent=t(15)}
+ $("#send").disabled=false;
+};
+draw();
+</script>
+</body>
+</html>
